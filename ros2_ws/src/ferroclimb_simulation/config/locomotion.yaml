@@ -15,4 +15,7 @@ locomotion_dynamics:
     attitude_kd: 42.0
     maximum_force: 420.0
     maximum_torque: 140.0
+    open_loop_forward_force: 240.0
+    open_loop_wall_force: 150.0
+    open_loop_climb_force: 270.0
     update_rate: 100.0

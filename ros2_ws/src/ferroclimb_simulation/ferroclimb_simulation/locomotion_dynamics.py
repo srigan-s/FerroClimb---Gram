@@ -13,6 +13,7 @@ import rclpy
 from nav_msgs.msg import Odometry
 from rclpy.node import Node
 from ros_gz_interfaces.msg import Entity, EntityWrench
+from std_msgs.msg import String
 
 from ferroclimb_interfaces.msg import MissionState, SafetyState
 
@@ -55,6 +56,9 @@ class LocomotionDynamics(Node):
             "attitude_kd": 42.0,
             "maximum_force": 420.0,
             "maximum_torque": 140.0,
+            "open_loop_forward_force": 240.0,
+            "open_loop_wall_force": 150.0,
+            "open_loop_climb_force": 270.0,
             "update_rate": 100.0,
         }
         for name, default in defaults.items():
@@ -70,6 +74,7 @@ class LocomotionDynamics(Node):
         self.publisher = self.create_publisher(
             EntityWrench, "world/ferroclimb_testbed/wrench/persistent", 10
         )
+        self.status_publisher = self.create_publisher(String, "simulation/locomotion_status", 10)
         self.create_subscription(Odometry, "ground_truth/odometry", self.on_odometry, 10)
         self.create_subscription(MissionState, "mission/state", self.on_mission, 10)
         self.create_subscription(SafetyState, "safety/state", self.on_safety, 10)
@@ -85,6 +90,7 @@ class LocomotionDynamics(Node):
         if message.current_phase != self.phase:
             self.phase = message.current_phase
             self.phase_started = self.get_clock().now()
+            self.get_logger().info(f"Locomotion phase: {self.phase}")
             if self.odom is not None:
                 z = self.odom.pose.pose.position.z
                 if self.phase in ("CLIMB", "CONTINUE_CLIMB"):
@@ -98,6 +104,7 @@ class LocomotionDynamics(Node):
 
     def update(self) -> None:
         if self.odom is None:
+            self.update_open_loop()
             return
         pose = self.odom.pose.pose
         twist = self.odom.twist.twist
@@ -105,9 +112,6 @@ class LocomotionDynamics(Node):
             pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w
         )
         fx = fy = fz = tx = ty = tz = 0.0
-        max_force = self.p["maximum_force"]
-        max_torque = self.p["maximum_torque"]
-
         if self.phase == "WALK_TO_WALL":
             fx = self.p["position_kp"] * (self.p["approach_body_x"] - pose.position.x)
             fx -= self.p["position_kd"] * twist.linear.x
@@ -148,6 +152,39 @@ class LocomotionDynamics(Node):
             ty -= self.p["attitude_kd"] * twist.angular.y
             tz = -self.p["attitude_kp"] * yaw - self.p["attitude_kd"] * twist.angular.z
 
+        self.publish_wrench(fx, fy, fz, tx, ty, tz, "closed_loop")
+
+    def update_open_loop(self) -> None:
+        """Keep the demo mobile when Gazebo odometry is unavailable.
+
+        This path still acts through physics wrenches; it never writes pose.
+        The conservative force profile is indexed by observable mission state.
+        """
+        fx = fy = fz = tx = ty = tz = 0.0
+        if self.phase == "WALK_TO_WALL":
+            fx = self.p["open_loop_forward_force"]
+        elif self.phase == "TRANSITION_TO_WALL":
+            blend = smoothstep(self.progress)
+            fx = self.p["open_loop_wall_force"]
+            fz = self.p["robot_mass"] * 9.81 + 55.0 * blend
+            if 0.15 < self.progress < 0.72:
+                ty = -42.0
+        elif self.phase in self.WALL_PHASES:
+            fx = self.p["open_loop_wall_force"]
+            fz = self.p["open_loop_climb_force"]
+            if self.phase in ("RECOVER", "MISSION_COMPLETE"):
+                fz = self.p["robot_mass"] * 9.81
+        self.publish_wrench(fx, fy, fz, tx, ty, tz, "open_loop_no_odometry")
+        self.get_logger().warning(
+            "No /ground_truth/odometry; applying mission-indexed open-loop physics forces",
+            throttle_duration_sec=5.0,
+        )
+
+    def publish_wrench(
+        self, fx: float, fy: float, fz: float, tx: float, ty: float, tz: float, mode: str
+    ) -> None:
+        max_force = self.p["maximum_force"]
+        max_torque = self.p["maximum_torque"]
         message = EntityWrench()
         message.header.stamp = self.get_clock().now().to_msg()
         message.entity.name = "ferroclimb"
@@ -159,6 +196,13 @@ class LocomotionDynamics(Node):
         message.wrench.torque.y = clamp(ty, max_torque)
         message.wrench.torque.z = clamp(tz, max_torque)
         self.publisher.publish(message)
+        status = String()
+        status.data = (
+            f"mode={mode} phase={self.phase} "
+            f"force=({message.wrench.force.x:.1f},{message.wrench.force.y:.1f},"
+            f"{message.wrench.force.z:.1f}) torque_y={message.wrench.torque.y:.1f}"
+        )
+        self.status_publisher.publish(status)
 
 
 def main(args=None) -> None:
