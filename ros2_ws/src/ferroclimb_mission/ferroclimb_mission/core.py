@@ -54,9 +54,9 @@ class Report:
     minimum_stability_margin: float; maximum_adhesion_utilization: float; injected_failure: str
     failure_detection_latency: float; recovery_duration: float; emergency_stops: int
 
-PHASE_DURATION={Phase.INITIALIZE:0.5,Phase.SELF_CHECK:0.8,Phase.STAND:1.0,Phase.WALK_TO_WALL:10.0,
- Phase.TRANSITION_TO_WALL:9.0,Phase.CLIMB:12.0,Phase.INJECT_TEST_FAILURE:0.05,Phase.RECOVER:2.7,
- Phase.CONTINUE_CLIMB:12.0}
+PHASE_DURATION={Phase.INITIALIZE:0.5,Phase.SELF_CHECK:0.8,Phase.STAND:1.0,Phase.WALK_TO_WALL:4.0,
+ Phase.TRANSITION_TO_WALL:6.0,Phase.CLIMB:2.0,Phase.INJECT_TEST_FAILURE:0.05,Phase.RECOVER:2.7,
+ Phase.CONTINUE_CLIMB:3.0}
 ORDER=list(PHASE_DURATION)
 
 class Scenario:
