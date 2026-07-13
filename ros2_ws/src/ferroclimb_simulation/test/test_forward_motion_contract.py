@@ -1,7 +1,6 @@
-"""Static checks for the bridge-independent Gazebo approach force."""
+"""Static checks for physics-rate leg crawling."""
 
 from pathlib import Path
-import math
 import xml.etree.ElementTree as ET
 
 
@@ -9,27 +8,17 @@ ROOT = Path(__file__).resolve().parents[4]
 SIMULATION = ROOT / "ros2_ws" / "src" / "ferroclimb_simulation"
 
 
-def test_world_has_one_bounded_forward_wrench() -> None:
+def test_world_has_no_body_wrench() -> None:
     world = ET.parse(SIMULATION / "worlds" / "steel_testbed.sdf").getroot()
-    plugins = [
-        plugin
-        for plugin in world.findall(".//plugin")
-        if plugin.get("name") == "gz::sim::systems::ApplyLinkWrench"
-    ]
-    assert len(plugins) == 1
+    assert not any(p.get("name") == "gz::sim::systems::ApplyLinkWrench" for p in world.findall(".//plugin"))
 
-    persistent = plugins[0].findall("persistent")
-    assert len(persistent) == 1
-    assert persistent[0].findtext("entity_name") == "ferroclimb"
-    assert persistent[0].findtext("entity_type") == "model"
-
-    force = [float(value) for value in persistent[0].findtext("force", "").split()]
-    torque = [float(value) for value in persistent[0].findtext("torque", "").split()]
-    assert len(force) == len(torque) == 3
-    assert 280.0 <= force[0] <= 350.0
-    assert force[1:] == [0.0, 0.0]
-    assert torque[0] == torque[2] == 0.0
-    assert math.isclose(torque[1], 0.24 * force[0], rel_tol=0.02)
+def test_leg_plugin_and_cartesian_gait_exist() -> None:
+    urdf = (ROOT / "ros2_ws/src/ferroclimb_description/urdf/ferroclimb.urdf.xacro").read_text(encoding="utf-8")
+    gait = (ROOT / "ros2_ws/src/ferroclimb_control/src/gait_controller_node.cpp").read_text(encoding="utf-8")
+    plugin = (ROOT / "ros2_ws/src/ferroclimb_gz_plugins/src/magnetic_adhesion_system.cpp").read_text(encoding="utf-8")
+    assert "ferroclimb::MagneticAdhesionSystem" in urdf
+    assert "solveLegIK" in gait and "/adhesion/" in gait
+    assert "AddWorldForce" in plugin and "persistent" not in plugin
 
 
 def test_default_launch_cannot_stream_persistent_wrenches() -> None:
