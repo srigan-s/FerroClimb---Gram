@@ -58,7 +58,7 @@ $$u = \max\left(\frac{|F_n|}{F_{n,\max}},\frac{\|F_t\|}{F_{t,\max}}\right).$$
 
 At the configured slip threshold, the foot becomes unreliable and is excluded from the support region. Every rejection includes an observable reason. Parameters live in `ferroclimb_simulation/config/adhesion.yaml`.
 
-Gazebo supplies rigid-body collision and friction. The adhesion manager sends a bounded, surface-normal wrench for each active foot through Harmonic's `ApplyLinkWrench` system; an inactive or failed foot receives a zero wrench. This is still a force-level engineering approximation: coil current, thermal saturation, flux leakage, surface coating, and hysteresis are outside scope. See [docs/adhesion_model.md](docs/adhesion_model.md).
+Gazebo supplies rigid-body collision and friction. The adhesion manager sends a bounded, surface-normal wrench for each active foot through Harmonic's `ApplyLinkWrench` system; an inactive or failed foot receives a zero wrench. A simulation-only locomotion adapter closes a bounded force/torque loop around Gazebo odometry so the simplified model approaches, rotates onto the wall, and gains height without teleporting or setting pose. Ground truth used by this adapter is not exposed to autonomy. This is still a force-level engineering approximation: coil current, thermal saturation, flux leakage, surface coating, and hysteresis are outside scope. See [docs/adhesion_model.md](docs/adhesion_model.md).
 
 ## Stability mathematics
 
@@ -158,6 +158,7 @@ The browser binds to a loopback-only WebSocket, consumes live ROS messages, and 
 - Support polygons are quasi-static. Dynamic tipping moments and compliant contact require a wrench-cone model.
 - Adhesion is a constrained-contact approximation, not a validated electromagnetic model or real hardware safety case.
 - Magnetic attraction is a capped normal wrench, not a field solution; contact-normal feedback and equal/opposite reaction-wrench validation still require Gazebo tuning.
+- Net locomotion is assisted by a bounded simulation-only body wrench because the primitive feet and Coulomb contact do not produce repeatable open-loop traction; the leg gait remains visible but is not a validated whole-body dynamics controller.
 - Ground truth is reserved for evaluation and is not wired into controller input.
 - A ceiling transition and thermal magnet model are future work.
 

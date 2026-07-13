@@ -34,3 +34,7 @@ Every state times out after the configured limit. Faults enter recovery. Verific
 ## Recovery and safety
 
 Safety severity is `NOMINAL → CAUTION → HOLD → RECOVERY → EMERGENCY_STOP`. A disabled foot is unreliable immediately. The controller freezes further releases, recomputes support, holds if the remaining polygon is safe, and only continues after the failed/alternate contact is verified. An emergency stop is latched; reset is refused while a critical input remains.
+
+## Gazebo locomotion adapter
+
+The primitive model lacks compliant feet and a tuned whole-body force controller, so an open-loop joint cycle does not reliably generate net traction. `locomotion_dynamics` therefore applies capped PD forces and torques through Gazebo's wrench system. It regulates approach position, interpolates body pitch during the wall transfer, compensates gravity while climbing, and holds height during recovery. It never writes model pose. Gazebo ground truth is private to this simulation adapter and telemetry; the autonomy estimator and controller do not consume it. All gains and force limits are in `config/locomotion.yaml`.
