@@ -58,7 +58,7 @@ $$u = \max\left(\frac{|F_n|}{F_{n,\max}},\frac{\|F_t\|}{F_{t,\max}}\right).$$
 
 At the configured slip threshold, the foot becomes unreliable and is excluded from the support region. Every rejection includes an observable reason. Parameters live in `ferroclimb_simulation/config/adhesion.yaml`.
 
-Gazebo supplies rigid-body collision and friction. The current integration manages adhesion as a bounded constrained-contact state; it does not yet apply a field-derived electromagnetic wrench. Coil current, thermal saturation, flux leakage, surface coating, and hysteresis are outside scope. See [docs/adhesion_model.md](docs/adhesion_model.md).
+Gazebo supplies rigid-body collision and friction. The adhesion manager sends a bounded, surface-normal wrench for each active foot through Harmonic's `ApplyLinkWrench` system; an inactive or failed foot receives a zero wrench. This is still a force-level engineering approximation: coil current, thermal saturation, flux leakage, surface coating, and hysteresis are outside scope. See [docs/adhesion_model.md](docs/adhesion_model.md).
 
 ## Stability mathematics
 
@@ -157,7 +157,7 @@ The browser binds to a loopback-only WebSocket, consumes live ROS messages, and 
 - The complementary filter is deterministic and explainable; position drift is not globally corrected.
 - Support polygons are quasi-static. Dynamic tipping moments and compliant contact require a wrench-cone model.
 - Adhesion is a constrained-contact approximation, not a validated electromagnetic model or real hardware safety case.
-- The current Gazebo layer does not yet apply a magnetic field-derived link wrench; adding a Gazebo Harmonic system plugin is the highest-priority technical improvement.
+- Magnetic attraction is a capped normal wrench, not a field solution; contact-normal feedback and equal/opposite reaction-wrench validation still require Gazebo tuning.
 - Ground truth is reserved for evaluation and is not wired into controller input.
 - A ceiling transition and thermal magnet model are future work.
 
