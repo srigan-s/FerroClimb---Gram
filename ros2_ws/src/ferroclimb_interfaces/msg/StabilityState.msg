@@ -1,0 +1,9 @@
+builtin_interfaces/Time stamp
+string[] attached_feet
+geometry_msgs/Point center_of_mass_projection
+geometry_msgs/Polygon support_polygon
+float64 stability_margin
+float64 required_minimum_margin
+bool stable
+bool estimate_valid
+string failure_reason

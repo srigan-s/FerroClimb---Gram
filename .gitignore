@@ -1,0 +1,14 @@
+build/
+install/
+log/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.bag
+*.db3
+run_outputs/
+dashboard/frontend/node_modules/
+dashboard/frontend/dist/
+.vscode/
+.idea/
+.tools/

@@ -1,0 +1,11 @@
+gait_controller:
+  ros__parameters:
+    update_rate: 100.0
+    body_height: 0.24
+    stride_length: 0.08
+    swing_height: 0.045
+    step_period: 1.2
+    minimum_stability_margin: 0.025
+    contact_verification_time: 0.15
+    state_timeout: 8.0
+    climbing_minimum_attached_feet: 3

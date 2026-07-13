@@ -1,0 +1,9 @@
+state_estimator:
+  ros__parameters:
+    complementary_gain: 0.98
+    imu_stale_timeout: 0.10
+    joint_state_stale_timeout: 0.20
+    contact_stale_timeout: 0.10
+    body_mass: 19.0
+    center_of_mass_offset: [0.0, 0.0, -0.01]
+    required_stability_margin: 0.025

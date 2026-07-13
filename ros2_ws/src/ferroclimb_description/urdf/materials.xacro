@@ -1,0 +1,3 @@
+<?xml version="1.0"?><robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+<material name="body_blue"><color rgba="0.08 0.20 0.30 1"/></material><material name="joint_gray"><color rgba="0.30 0.34 0.38 1"/></material><material name="leg_orange"><color rgba="0.95 0.42 0.08 1"/></material><material name="magnet_green"><color rgba="0.05 0.75 0.36 1"/></material>
+</robot>

@@ -1,0 +1,4 @@
+string operator_reason
+---
+bool reset
+string reason

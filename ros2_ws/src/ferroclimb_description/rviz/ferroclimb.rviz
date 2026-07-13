@@ -1,0 +1,16 @@
+Panels:
+  - Class: rviz_common/Displays
+Visualization Manager:
+  Class: ""
+  Global Options: {Fixed Frame: world, Background Color: 28; 32; 38}
+  Displays:
+    - {Class: rviz_default_plugins/Grid, Name: Grid, Enabled: true, Plane: XY, Cell Size: 0.5}
+    - {Class: rviz_default_plugins/RobotModel, Name: Robot, Enabled: true, Description Topic: /robot_description}
+    - {Class: rviz_default_plugins/TF, Name: Surface and robot frames, Enabled: true, Frame Timeout: 15}
+    - {Class: rviz_default_plugins/MarkerArray, Name: Stability, Enabled: true, Topic: {Value: /visualization/stability}}
+    - {Class: rviz_default_plugins/MarkerArray, Name: Feet and loads, Enabled: true, Topic: {Value: /visualization/feet}}
+    - {Class: rviz_default_plugins/MarkerArray, Name: Planned trajectories, Enabled: true, Topic: {Value: /visualization/trajectories}}
+  Tools:
+    - {Class: rviz_default_plugins/Interact}
+  Views:
+    Current: {Class: rviz_default_plugins/Orbit, Distance: 3, Pitch: 0.45, Yaw: 0.7, Focal Point: {X: 0.5, Y: 0, Z: 0.5}}

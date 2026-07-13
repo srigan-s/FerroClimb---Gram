@@ -1,0 +1,14 @@
+builtin_interfaces/Time stamp
+string foot_name
+bool contact_detected
+bool adhesion_requested
+bool adhesion_active
+geometry_msgs/Vector3 surface_normal
+float64 normal_force
+float64 estimated_shear_force
+float64 maximum_normal_force
+float64 maximum_shear_force
+float64 load_utilization
+bool slip_detected
+string failure_reason
+bool reliable

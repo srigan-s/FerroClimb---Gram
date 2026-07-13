@@ -1,0 +1,8 @@
+builtin_interfaces/Time stamp
+string current_phase
+string requested_phase
+float32 progress
+string fault_state
+string recovery_state
+string status_message
+uint64 heartbeat

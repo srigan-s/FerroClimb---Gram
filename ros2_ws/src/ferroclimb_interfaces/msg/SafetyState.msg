@@ -1,0 +1,10 @@
+builtin_interfaces/Time stamp
+uint8 NOMINAL=0
+uint8 CAUTION=1
+uint8 HOLD=2
+uint8 RECOVERY=3
+uint8 EMERGENCY_STOP=4
+uint8 level
+string reason
+bool emergency_stop_latched
+float64 speed_scale

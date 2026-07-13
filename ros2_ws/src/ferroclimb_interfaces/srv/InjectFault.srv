@@ -1,0 +1,8 @@
+string component
+string fault_type
+float64 magnitude
+float64 duration
+---
+bool accepted
+string fault_id
+string reason

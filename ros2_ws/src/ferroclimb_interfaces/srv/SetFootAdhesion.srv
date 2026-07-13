@@ -1,0 +1,5 @@
+string foot_name
+bool attach
+---
+bool accepted
+string reason

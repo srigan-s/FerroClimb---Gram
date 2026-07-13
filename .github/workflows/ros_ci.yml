@@ -1,0 +1,43 @@
+name: ROS 2 Jazzy CI
+on:
+  push:
+  pull_request:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ros-tooling/setup-ros@v0.7
+        with:
+          required-ros-distributions: jazzy
+      - name: Install ROS dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-ruff ros-jazzy-ros-gz ros-jazzy-ros2-control ros-jazzy-ros2-controllers libeigen3-dev
+          sudo rosdep init 2>/dev/null || true
+          rosdep update
+          rosdep install --from-paths ros2_ws/src --ignore-src -r -y
+      - name: Python static checks
+        run: |
+          python3 -m compileall -q ros2_ws/src dashboard/bridge scripts
+          ruff check ros2_ws/src dashboard/bridge scripts
+      - name: Build
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          cd ros2_ws
+          colcon build --event-handlers console_direct+ --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - name: Test
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          cd ros2_ws
+          source install/setup.bash
+          colcon test --event-handlers console_direct+
+          colcon test-result --verbose
+      - name: Frontend typecheck and build
+        working-directory: dashboard/frontend
+        run: |
+          npm install
+          npm run typecheck
+          npm run build
