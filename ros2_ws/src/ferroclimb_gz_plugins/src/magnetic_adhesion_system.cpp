@@ -2,6 +2,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -39,7 +40,10 @@ class MagneticAdhesionSystem final : public gz::sim::System,
       return;
     }
 
-    model_name_ = model_.Name(ecm).value_or("ferroclimb");
+    model_name_ = model_.Name(ecm);
+    if (model_name_.empty()) {
+      model_name_ = "ferroclimb";
+    }
     floor_height_ = sdf->Get<double>("floor_height", 0.05).first;
     wall_x_ = sdf->Get<double>("wall_x", 2.45).first;
     foot_radius_ = sdf->Get<double>("foot_radius", 0.028).first;
@@ -52,9 +56,10 @@ class MagneticAdhesionSystem final : public gz::sim::System,
       foot.name = kFootNames[i];
       foot.requested.store(true);
       const std::string root = "/model/" + model_name_ + "/adhesion/" + foot.name;
-      node_.Subscribe(root + "/cmd", [this, i](const gz::msgs::Boolean &message) {
+      node_.Subscribe<gz::msgs::Boolean>(root + "/cmd",
+        std::function<void(const gz::msgs::Boolean &)>([this, i](const gz::msgs::Boolean &message) {
         feet_[i].requested.store(message.data());
-      });
+      }));
       foot.active_publisher = node_.Advertise<gz::msgs::Boolean>(root + "/active");
     }
 
