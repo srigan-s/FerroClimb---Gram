@@ -1,9 +1,12 @@
-"""Physics-level locomotion assist for the simplified Gazebo testbed.
+"""Experimental physics-level locomotion assist for the Gazebo testbed.
 
-The detailed leg controller still supplies visible joint trajectories and the
-adhesion manager supplies per-foot magnetic preload. This simulation adapter
-closes a bounded PD loop around the Gazebo model using force and torque only.
+The detailed leg controller still supplies visible joint trajectories. This
+optional simulation adapter closes a bounded PD loop around the Gazebo model
+using force and torque only.
 It never sets entity pose, and ground truth remains isolated from autonomy.
+The default demo does not launch this node; its deterministic forward approach
+is supplied once by the world SDF.  If this node is wired to Gazebo manually,
+it uses the one-step wrench endpoint and never the additive persistent endpoint.
 """
 from __future__ import annotations
 
@@ -36,12 +39,13 @@ def smoothstep(progress: float) -> float:
 
 
 class LocomotionDynamics(Node):
+    PRE_WALL_PHASES = {"INITIALIZE", "SELF_CHECK", "STAND", "WALK_TO_WALL"}
     WALL_PHASES = {"CLIMB", "INJECT_TEST_FAILURE", "RECOVER", "CONTINUE_CLIMB", "MISSION_COMPLETE"}
 
     def __init__(self) -> None:
         super().__init__("locomotion_dynamics")
         defaults = {
-            "robot_mass": 19.0,
+            "robot_mass": 27.5,
             "wall_x": 2.45,
             "approach_body_x": 2.02,
             "wall_body_x": 2.36,
@@ -54,11 +58,11 @@ class LocomotionDynamics(Node):
             "vertical_kd": 75.0,
             "attitude_kp": 180.0,
             "attitude_kd": 42.0,
-            "maximum_force": 420.0,
+            "maximum_force": 500.0,
             "maximum_torque": 140.0,
-            "open_loop_forward_force": 240.0,
-            "open_loop_wall_force": 150.0,
-            "open_loop_climb_force": 270.0,
+            "open_loop_forward_force": 280.0,
+            "open_loop_wall_force": 180.0,
+            "open_loop_climb_force": 340.0,
             "update_rate": 100.0,
         }
         for name, default in defaults.items():
@@ -72,7 +76,7 @@ class LocomotionDynamics(Node):
         self.climb_anchor_z: float | None = None
         self.hold_z: float | None = None
         self.publisher = self.create_publisher(
-            EntityWrench, "world/ferroclimb_testbed/wrench/persistent", 10
+            EntityWrench, "world/ferroclimb_testbed/wrench", 10
         )
         self.status_publisher = self.create_publisher(String, "simulation/locomotion_status", 10)
         self.create_subscription(Odometry, "ground_truth/odometry", self.on_odometry, 10)
@@ -112,7 +116,7 @@ class LocomotionDynamics(Node):
             pose.orientation.x, pose.orientation.y, pose.orientation.z, pose.orientation.w
         )
         fx = fy = fz = tx = ty = tz = 0.0
-        if self.phase == "WALK_TO_WALL":
+        if self.phase in self.PRE_WALL_PHASES:
             fx = self.p["position_kp"] * (self.p["approach_body_x"] - pose.position.x)
             fx -= self.p["position_kd"] * twist.linear.x
             fy = -self.p["position_kp"] * pose.position.y - self.p["position_kd"] * twist.linear.y
@@ -161,7 +165,7 @@ class LocomotionDynamics(Node):
         The conservative force profile is indexed by observable mission state.
         """
         fx = fy = fz = tx = ty = tz = 0.0
-        if self.phase == "WALK_TO_WALL":
+        if self.phase in self.PRE_WALL_PHASES:
             fx = self.p["open_loop_forward_force"]
         elif self.phase == "TRANSITION_TO_WALL":
             blend = smoothstep(self.progress)

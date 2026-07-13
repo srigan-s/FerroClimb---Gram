@@ -20,7 +20,7 @@ The repository is developed in phases. `[x]` means verified in the current envir
 
 ## Phase 4 — Adhesion
 
-- [~] Implement finite-load, contact- and orientation-gated adhesion plus bounded Gazebo link wrenches and configuration.
+- [~] Implement finite-load, contact- and orientation-gated adhesion state and configuration. Physics-rate magnetic contact wrenches remain future work; the current world has one bounded model-level approach wrench.
 
 ## Phase 5 — Stability and safety
 

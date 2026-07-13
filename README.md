@@ -58,7 +58,7 @@ $$u = \max\left(\frac{|F_n|}{F_{n,\max}},\frac{\|F_t\|}{F_{t,\max}}\right).$$
 
 At the configured slip threshold, the foot becomes unreliable and is excluded from the support region. Every rejection includes an observable reason. Parameters live in `ferroclimb_simulation/config/adhesion.yaml`.
 
-Gazebo supplies rigid-body collision and friction. The adhesion manager sends a bounded, surface-normal wrench for each active foot through Harmonic's `ApplyLinkWrench` system; an inactive or failed foot receives a zero wrench. A simulation-only locomotion adapter closes a bounded force/torque loop around Gazebo odometry so the simplified model approaches, rotates onto the wall, and gains height without teleporting or setting pose. Ground truth used by this adapter is not exposed to autonomy. This is still a force-level engineering approximation: coil current, thermal saturation, flux leakage, surface coating, and hysteresis are outside scope. See [docs/adhesion_model.md](docs/adhesion_model.md).
+Gazebo supplies rigid-body collision and friction. The default world defines exactly one bounded model wrench that moves the robot in world +X toward the wall without setting pose or velocity. It is configured in the SDF, so motion does not depend on a ROS timer, odometry, mission state, or bridge startup. The adhesion manager publishes finite-capacity contact state for the autonomy and fault-management demonstration; per-foot magnetic attraction is not yet coupled back into Gazebo physics. See [docs/adhesion_model.md](docs/adhesion_model.md).
 
 ## Stability mathematics
 
@@ -88,11 +88,11 @@ cd ferroclimb
 bash scripts/setup_ubuntu.sh
 source /opt/ros/jazzy/setup.bash
 cd ros2_ws
-colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
+colcon build --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo
 source install/setup.bash
 ```
 
-For WSL2, enable WSLg (Windows 11), update the WSL kernel, and give the distribution adequate memory. Software rendering can be selected with `LIBGL_ALWAYS_SOFTWARE=1` when GPU forwarding is unreliable.
+For WSL2, enable WSLg (Windows 11), update the WSL kernel, and give the distribution adequate memory. When the workspace is under `/mnt/c`, use the normal copied install shown above; `--symlink-install` can leave stale or missing data-file links on the Windows-mounted filesystem. Software rendering can be selected with `LIBGL_ALWAYS_SOFTWARE=1` when GPU forwarding is unreliable.
 
 ## Run
 
@@ -126,7 +126,7 @@ ros2 service call /faults/inject ferroclimb_interfaces/srv/InjectFault \
 
 ```bash
 cd ros2_ws
-colcon build --symlink-install
+colcon build
 colcon test --event-handlers console_direct+
 colcon test-result --verbose
 
@@ -157,8 +157,8 @@ The browser binds to a loopback-only WebSocket, consumes live ROS messages, and 
 - The complementary filter is deterministic and explainable; position drift is not globally corrected.
 - Support polygons are quasi-static. Dynamic tipping moments and compliant contact require a wrench-cone model.
 - Adhesion is a constrained-contact approximation, not a validated electromagnetic model or real hardware safety case.
-- Magnetic attraction is a capped normal wrench, not a field solution; contact-normal feedback and equal/opposite reaction-wrench validation still require Gazebo tuning.
-- Net locomotion is assisted by a bounded simulation-only body wrench because the primitive feet and Coulomb contact do not produce repeatable open-loop traction; the leg gait remains visible but is not a validated whole-body dynamics controller.
+- Magnetic attraction is currently an observable finite-load state model, not a field solution or a physics constraint; contact-normal feedback and equal/opposite reaction-wrench validation remain future work.
+- The guaranteed floor approach uses one bounded, simulation-only body wrench because the primitive feet and Coulomb contact do not produce repeatable open-loop traction. It provides a real physics force, not pose animation, but physical wall transfer and climbing still require a physics-rate whole-body/adhesion plugin.
 - Ground truth is reserved for evaluation and is not wired into controller input.
 - A ceiling transition and thermal magnet model are future work.
 

@@ -18,10 +18,11 @@ def generate_launch_description():
         IncludeLaunchDescription(PythonLaunchDescriptionSource(PathJoinSubstitution([FindPackageShare("ros_gz_sim"),"launch","gz_sim.launch.py"])),launch_arguments={"gz_args":["-s -r ",world]}.items(),condition=UnlessCondition(gui)),
         Node(package="robot_state_publisher",executable="robot_state_publisher",parameters=[common,{"robot_description":description}],output="screen"),
         Node(package="ros_gz_sim",executable="create",arguments=["-name","ferroclimb","-topic","robot_description","-x","0","-y","0","-z","0.02"],output="screen"),
-        Node(package="ros_gz_bridge",executable="parameter_bridge",arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock","/imu/data@sensor_msgs/msg/Imu[gz.msgs.IMU","/model/ferroclimb/odometry@nav_msgs/msg/Odometry[gz.msgs.Odometry","/world/ferroclimb_testbed/wrench/persistent@ros_gz_interfaces/msg/EntityWrench]gz.msgs.EntityWrench"],remappings=[("/model/ferroclimb/odometry","/ground_truth/odometry")],output="screen"),
+        # The approach wrench is defined exactly once in the world SDF.  Never
+        # stream commands to ApplyLinkWrench's additive /wrench/persistent topic.
+        Node(package="ros_gz_bridge",executable="parameter_bridge",arguments=["/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock","/imu/data@sensor_msgs/msg/Imu[gz.msgs.IMU","/model/ferroclimb/odometry@nav_msgs/msg/Odometry[gz.msgs.Odometry"],remappings=[("/model/ferroclimb/odometry","/ground_truth/odometry")],output="screen"),
         TimerAction(period=4.0,actions=[Node(package="controller_manager",executable="spawner",arguments=["joint_state_broadcaster"]),Node(package="controller_manager",executable="spawner",arguments=["joint_trajectory_controller"])]),
         Node(package="ferroclimb_simulation",executable="adhesion_manager",parameters=[common,PathJoinSubstitution([FindPackageShare("ferroclimb_simulation"),"config","adhesion.yaml"])],output="screen"),
-        Node(package="ferroclimb_simulation",executable="locomotion_dynamics",parameters=[common,PathJoinSubstitution([FindPackageShare("ferroclimb_simulation"),"config","locomotion.yaml"])],output="screen"),
         Node(package="ferroclimb_estimation",executable="state_estimator_node",parameters=[common,PathJoinSubstitution([FindPackageShare("ferroclimb_estimation"),"config","estimator.yaml"])],output="screen"),
         Node(package="ferroclimb_control",executable="gait_controller_node",parameters=[common,PathJoinSubstitution([FindPackageShare("ferroclimb_control"),"config","gait.yaml"])],output="screen"),
         Node(package="ferroclimb_safety",executable="safety_supervisor_node",parameters=[common],output="screen"),
