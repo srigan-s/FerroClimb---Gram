@@ -1,4 +1,5 @@
 #include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -20,9 +21,9 @@ class GaitController : public rclcpp::Node {
     gait_pub_=create_publisher<std_msgs::msg::String>("gait/state",10);
     transition_pub_=create_publisher<std_msgs::msg::String>("gait/transition_state",10);
     command_pub_=create_publisher<trajectory_msgs::msg::JointTrajectory>("joint_trajectory_controller/joint_trajectory",10);
-    stability_sub_=create_subscription<ferroclimb_interfaces::msg::StabilityState>("stability/state",10,[this](auto m){stable_=m->stable;reliable_=m->attached_feet.size();});
-    mission_sub_=create_subscription<ferroclimb_interfaces::msg::MissionState>("mission/state",10,[this](auto m){phase_=m->current_phase;});
-    safety_sub_=create_subscription<ferroclimb_interfaces::msg::SafetyState>("safety/state",10,[this](auto m){speed_scale_=m->speed_scale;hold_=m->level>=m->HOLD;});
+    stability_sub_=create_subscription<ferroclimb_interfaces::msg::StabilityState>("stability/state",10,[this](ferroclimb_interfaces::msg::StabilityState::SharedPtr m){stable_=m->stable;reliable_=m->attached_feet.size();});
+    mission_sub_=create_subscription<ferroclimb_interfaces::msg::MissionState>("mission/state",10,[this](ferroclimb_interfaces::msg::MissionState::SharedPtr m){phase_=m->current_phase;});
+    safety_sub_=create_subscription<ferroclimb_interfaces::msg::SafetyState>("safety/state",10,[this](ferroclimb_interfaces::msg::SafetyState::SharedPtr m){speed_scale_=m->speed_scale;hold_=m->level>=ferroclimb_interfaces::msg::SafetyState::HOLD;});
     timer_=create_wall_timer(100ms,[this]{update();});
     started_=now();
   }

@@ -16,9 +16,9 @@ namespace ferroclimb_estimation {
 class Estimator:public rclcpp::Node {
  public:Estimator():Node("state_estimator"),tf_(*this){
   gain_=declare_parameter("complementary_gain",.98);stale_=declare_parameter("imu_stale_timeout",.1);required_=declare_parameter("required_stability_margin",.025);
-  imu_=create_subscription<sensor_msgs::msg::Imu>("imu/data",rclcpp::SensorDataQoS(),[this](auto m){update_imu(*m);});
-  joints_=create_subscription<sensor_msgs::msg::JointState>("joint_states",10,[this](auto){last_joints_=now();});
-  feet_=create_subscription<ferroclimb_interfaces::msg::FootAdhesionStateArray>("adhesion/states",10,[this](auto m){last_feet_=now();attached_.clear();for(const auto&f:m->feet)if(f.reliable)attached_.insert(f.foot_name);});
+  imu_=create_subscription<sensor_msgs::msg::Imu>("imu/data",rclcpp::SensorDataQoS(),[this](sensor_msgs::msg::Imu::SharedPtr m){update_imu(*m);});
+  joints_=create_subscription<sensor_msgs::msg::JointState>("joint_states",10,[this](sensor_msgs::msg::JointState::SharedPtr){last_joints_=now();});
+  feet_=create_subscription<ferroclimb_interfaces::msg::FootAdhesionStateArray>("adhesion/states",10,[this](ferroclimb_interfaces::msg::FootAdhesionStateArray::SharedPtr m){last_feet_=now();attached_.clear();for(const auto&f:m->feet)if(f.reliable)attached_.insert(f.foot_name);});
   odom_pub_=create_publisher<nav_msgs::msg::Odometry>("estimation/odometry",10);stability_pub_=create_publisher<ferroclimb_interfaces::msg::StabilityState>("stability/state",10);timer_=create_wall_timer(20ms,[this]{publish();});last_imu_=last_joints_=last_feet_=now();
  }
  private:void update_imu(const sensor_msgs::msg::Imu&m){const auto t=now();double dt=std::clamp((t-last_imu_).seconds(),0.,.05);roll_+=m.angular_velocity.x*dt;pitch_+=m.angular_velocity.y*dt;yaw_+=m.angular_velocity.z*dt;
