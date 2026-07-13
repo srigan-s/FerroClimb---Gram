@@ -1,4 +1,5 @@
 #include "ferroclimb_control/stability.hpp"
+#include <Eigen/Geometry>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -13,7 +14,10 @@ std::vector<P2> hull(std::vector<P2> p) {
   for(const auto&q:p){while(h.size()>=2&&cross(h[h.size()-2],h.back(),q)<=1e-10)h.pop_back();h.push_back(q);}
   const auto lower=h.size();
   for(auto it=p.rbegin()+1;it!=p.rend();++it){while(h.size()>lower&&cross(h[h.size()-2],h.back(),*it)<=1e-10)h.pop_back();h.push_back(*it);}
-  if(!h.empty())h.pop_back(); return h;
+  if (!h.empty()) {
+    h.pop_back();
+  }
+  return h;
 }
 }
 StabilityResult evaluateStability(const std::vector<FootContact>&cs,const Eigen::Vector3d&com,
